@@ -43,11 +43,48 @@ function handler(event) {
       functionName: 'zenofdoom-url-rewrite',
     });
 
+    // Security headers on every response. The CSP is derived from what the
+    // pages actually load: inline <style> blocks, Google Fonts CSS
+    // (fonts.googleapis.com) and font files (fonts.gstatic.com), and
+    // same-origin images (the future /appstore-badge.svg). There is no
+    // JavaScript anywhere, so default-src 'none' keeps scripts blocked.
+    const securityHeaders = new cloudfront.ResponseHeadersPolicy(this, 'SecurityHeaders', {
+      responseHeadersPolicyName: 'zenofdoom-security-headers',
+      securityHeadersBehavior: {
+        strictTransportSecurity: {
+          accessControlMaxAge: cdk.Duration.seconds(31536000),
+          override: true,
+        },
+        contentTypeOptions: { override: true },
+        referrerPolicy: {
+          referrerPolicy: cloudfront.HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN,
+          override: true,
+        },
+        frameOptions: {
+          frameOption: cloudfront.HeadersFrameOption.DENY,
+          override: true,
+        },
+        contentSecurityPolicy: {
+          contentSecurityPolicy: [
+            "default-src 'none'",
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+            'font-src https://fonts.gstatic.com',
+            "img-src 'self'",
+            "base-uri 'none'",
+            "form-action 'none'",
+            "frame-ancestors 'none'",
+          ].join('; '),
+          override: true,
+        },
+      },
+    });
+
     const distribution = new cloudfront.Distribution(this, 'Distribution', {
       defaultBehavior: {
         origin: origins.S3BucketOrigin.withOriginAccessControl(siteBucket),
         viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
         cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
+        responseHeadersPolicy: securityHeaders,
         functionAssociations: [{
           function: rewriteFunction,
           eventType: cloudfront.FunctionEventType.VIEWER_REQUEST,
