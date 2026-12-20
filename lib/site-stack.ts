@@ -57,6 +57,14 @@ function handler(event) {
       certificate: props.certificate,
       defaultRootObject: 'index.html',
       errorResponses: [
+        // With an OAC-protected S3 origin (no s3:ListBucket for CloudFront),
+        // missing objects surface as 403 AccessDenied, so map both.
+        {
+          httpStatus: 403,
+          responseHttpStatus: 404,
+          responsePagePath: '/404.html',
+          ttl: cdk.Duration.minutes(5),
+        },
         {
           httpStatus: 404,
           responseHttpStatus: 404,
