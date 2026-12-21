@@ -41,6 +41,7 @@ function handler(event) {
 }
 `),
       functionName: 'zenofdoom-url-rewrite',
+      runtime: cloudfront.FunctionRuntime.JS_2_0,
     });
 
     // Security headers on every response. The CSP is derived from what the
